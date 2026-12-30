@@ -1,0 +1,36 @@
+groups:
+  - name: edxso-api
+    rules:
+      - alert: HighApiErrorRate
+        expr: |
+          (
+            sum(rate(api_requests_total{status=~"5..|404"}[5m]))
+            /
+            sum(rate(api_requests_total[5m]))
+          ) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: API 5xx/404 ratio is above 5%
+          description: Investigate API logs and recent deployments; more than 5% of requests have returned 5xx or 404 for at least 2 minutes.
+
+      - alert: ZeroGenerateRequests
+        expr: |
+          (sum(rate(api_requests_total{endpoint="/api/generate"}[5m])) or vector(0)) == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: No generate requests have reached the API
+          description: Verify the API base URL, routing, client configuration, and that generation traffic is reaching this service.
+
+      - alert: RepeatedAuthFailures
+        expr: |
+          sum(rate(api_requests_total{status=~"401|403"}[5m])) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Authentication failures exceed 0.5 requests per second
+          description: Review source addresses, identity validation, and recent client or credential changes.
